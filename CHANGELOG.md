@@ -9,6 +9,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/) and this p
 ### Changed
 
 - updated dependencies and template
+  - the project is now managed and built with uv instead of poetry: the lock file
+    is `uv.lock`, a checkout is prepared with `task uv:install`, and the build
+    backend is hatchling
 
 ## [5.4.1]
 

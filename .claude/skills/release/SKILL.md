@@ -5,9 +5,10 @@ description: Cut a release of this project - check the changelog, rename the Unr
 
 # Releasing cmem-plugin-pyshacl
 
-The version is never written into a file. `poetry-dynamic-versioning` derives
-it from the git tag, so **the annotated tag is the release**. `pyproject.toml`
-keeps `version = "0.0.0"` forever; changing it there does nothing.
+The version is never written into a file. `uv-dynamic-versioning` derives it
+from the git tag, so **the annotated tag is the release**. `pyproject.toml`
+declares `dynamic = ["version"]` and carries no version at all; adding one
+there would break the build rather than set the version.
 
 Pushing a tag triggers `.github/workflows/publish.yml`, which builds the
 package and publishes it to PyPI with the `PYPI_TOKEN` secret. It fires on
@@ -37,6 +38,10 @@ Stop at the first failure and report it rather than fixing it silently.
 
    Anything a user would notice needs an entry. If something is missing, add it
    before releasing rather than after.
+
+   `fatal: No names found` means this is the first release, which is fine - list
+   the whole history instead. `fatal: No tags can describe ...` means something
+   else, and step 5 is where to fix it.
 
 ## 2. Derive the version
 
@@ -83,5 +88,36 @@ git tag -a -m "release 1.4.0" v1.4.0
 git push && git push --tags
 ```
 
+Always pass `-a`. A lightweight `git tag v1.4.0` succeeds silently and is not a
+release: no message, no tagger, no signature, and nothing in `task check` or
+the pipeline ever looks at a tag to tell you.
+
 Then watch the publish workflow at https://github.com/eccenca/cmem-plugin-pyshacl/actions and confirm the
 new version appeared on [PyPI](https://pypi.org/project/cmem-plugin-pyshacl/).
+
+## 5. Leave the tag reachable
+
+Every later version is derived from the nearest tag **reachable from the commit
+being built**, so the branch work continues on has to be able to see this one.
+In git-flow it cannot by default: the tag sits on the production branch
+(`master`/`main`), while work continues on `develop`, which does not contain
+that merge commit.
+
+Check from the branch work continues on:
+
+```bash
+git switch develop && git describe --tags --abbrev=0
+```
+
+`fatal: No tags can describe ...` is the symptom, and it is a quiet one - the
+fallback base is used instead of the release, so a project that has cut three
+releases keeps building as `0.0.1.devN+hash` and nothing fails. Merging the
+production branch back is what fixes it, and it belongs to finishing the
+release rather than to a later tidy-up:
+
+```bash
+git switch develop && git merge --no-ff master && git push
+```
+
+A project that releases from the branch it works on has nothing to do here -
+confirm the describe above answers with the new tag and stop.
